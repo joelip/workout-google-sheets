@@ -14,6 +14,7 @@
     "wgs": "bun run src/cli.ts",
     "create-week": "bun run src/cli.ts create-week",
     "check-for-new-week": "bun run src/cli.ts check-for-new-week",
+    "check-unposted-workouts": "bun run src/cli.ts check-unposted-workouts",
     "create-day": "bun run src/cli.ts create-day",
     "get-workout": "bun run src/cli.ts get-workout",
     "get-workouts": "bun run src/cli.ts get-workouts",

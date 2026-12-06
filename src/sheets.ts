@@ -16,6 +16,32 @@ export interface SheetCellData {
 export type SheetCellValue = string | number | boolean;
 export type SheetValues = SheetCellValue[][];
 
+export interface WorkoutSheetCell {
+  cell: string;
+  plan: string;
+  commentThreads: string[][];
+}
+
+type CommentAnchor = {
+  anchorId: string;
+  range: sheets_v4.Schema$GridRange;
+};
+
+type CommentThread = {
+  anchorId?: string;
+  headPost?: { content?: string };
+  replies?: { content?: string }[];
+};
+
+// The pinned googleapis schema predates native Sheets comments.
+type SpreadsheetWithComments = {
+  commentsViewMode?: string;
+  comments?: CommentThread[];
+  sheets?: (sheets_v4.Schema$Sheet & { commentAnchors?: CommentAnchor[] })[];
+};
+
+const INCLUDE_COMMENTS = 'COMMENTS_VIEW_MODE_INCLUDED';
+
 function isWhiteColor(color?: sheets_v4.Schema$Color | null): boolean {
   if (!color) {
     return false;
@@ -117,6 +143,61 @@ export class GoogleSheetsClient {
 
   async getCellRangeResponseData(spreadsheetId: string, range: string): Promise<sheets_v4.Schema$ValueRange> {
     return this.fetchCellRange(spreadsheetId, range);
+  }
+
+  async getWorkoutRowWithComments(
+    spreadsheetId: string,
+    range: string,
+    row: number
+  ): Promise<{ sheetId: number; sheetTitle: string; cells: WorkoutSheetCell[] }> {
+    const params = {
+      spreadsheetId,
+      ranges: [range],
+      commentsViewMode: INCLUDE_COMMENTS,
+      fields: 'commentsViewMode,comments(anchorId,headPost(content),replies(content)),'
+        + 'sheets(properties(sheetId,title),commentAnchors,data(startRow,startColumn,rowData(values(formattedValue))))',
+    };
+    const { data } = await this.sheets.spreadsheets.get(params);
+    const response: SpreadsheetWithComments = data;
+    if (response.commentsViewMode !== INCLUDE_COMMENTS) {
+      throw new Error('Google Sheets did not confirm that cell comments were included.');
+    }
+
+    const [sheet] = response.sheets ?? [];
+    const sheetId = sheet?.properties?.sheetId;
+    const sheetTitle = sheet?.properties?.title;
+    if (response.sheets?.length !== 1 || sheetId == null || !sheetTitle) {
+      throw new Error(`Unable to identify the sheet tab for ${range}.`);
+    }
+
+    const grid = sheet?.data?.[0];
+    const rowIndex = row - 1;
+    const values = grid?.rowData?.[rowIndex - (grid.startRow ?? 0)]?.values ?? [];
+    const cells = ['B', 'C', 'D', 'E'].map((column, index): WorkoutSheetCell => {
+      const columnIndex = index + 1;
+      const ids = new Set((sheet?.commentAnchors ?? [])
+        .filter(({ range: anchor }) =>
+          anchor.sheetId === sheetId
+          && (anchor.startRowIndex ?? 0) === rowIndex
+          && anchor.endRowIndex === rowIndex + 1
+          && (anchor.startColumnIndex ?? 0) === columnIndex
+          && anchor.endColumnIndex === columnIndex + 1
+        )
+        .map(({ anchorId }) => anchorId));
+      const commentThreads = (response.comments ?? [])
+        .filter(({ anchorId }) => anchorId && ids.has(anchorId))
+        .map(({ headPost, replies }) => [headPost, ...(replies ?? [])].flatMap(post =>
+          post?.content ? [post.content] : []
+        ));
+
+      return {
+        cell: `${column}${row}`,
+        plan: values[columnIndex - (grid?.startColumn ?? 0)]?.formattedValue ?? '',
+        commentThreads,
+      };
+    });
+
+    return { sheetId, sheetTitle, cells };
   }
 
   async getSheetMetadata(spreadsheetId: string): Promise<sheets_v4.Schema$Spreadsheet> {

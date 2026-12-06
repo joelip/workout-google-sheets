@@ -21,7 +21,7 @@ export function assertInteractiveOAuthInput(
 export class GoogleSheetsAuth {
   private oAuth2Client: OAuth2Client | null = null;
 
-  async authenticate(): Promise<OAuth2Client> {
+  async authenticate({ interactive = true } = {}): Promise<OAuth2Client> {
     const credentials = await this.loadCredentials();
     const { client_secret, client_id, redirect_uris } = credentials.installed || credentials.web;
 
@@ -47,11 +47,11 @@ export class GoogleSheetsAuth {
         if (tokens.refresh_token) {
           // Store the new refresh token
           const existingToken = await this.loadToken().catch(() => ({}));
-          await this.storeToken({ ...existingToken, ...tokens });
+          await this.storeToken({ ...existingToken, ...tokens }, interactive);
         } else {
           // Store just the access token update
           const existingToken = await this.loadToken().catch(() => ({}));
-          await this.storeToken({ ...existingToken, access_token: tokens.access_token });
+          await this.storeToken({ ...existingToken, access_token: tokens.access_token }, interactive);
         }
       });
 
@@ -60,6 +60,12 @@ export class GoogleSheetsAuth {
 
       return this.oAuth2Client;
     } catch (error) {
+      if (!interactive) {
+        throw new Error(
+          'Google OAuth is unavailable. Run a Google Sheets command in a terminal to reauthorize before running this check.',
+          { cause: error }
+        );
+      }
       console.log('Token validation failed, getting new token...');
       return await this.getNewToken();
     }
@@ -110,9 +116,11 @@ export class GoogleSheetsAuth {
     });
   }
 
-  private async storeToken(token: any): Promise<void> {
+  private async storeToken(token: any, log = true): Promise<void> {
     await fs.writeFile(TOKEN_PATH, JSON.stringify(token));
-    console.log('Token stored to', TOKEN_PATH);
+    if (log) {
+      console.log('Token stored to', TOKEN_PATH);
+    }
   }
 
   private async validateToken(): Promise<void> {

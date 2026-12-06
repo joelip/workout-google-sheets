@@ -116,6 +116,23 @@ Get original workout plans from a Google Sheets range:
 ./wgs get-workouts plans --cell-range B2:E2
 ```
 
+### Check for Unposted Workouts
+
+Run from the repository root with the configured Google and Notion credentials:
+
+```bash
+bun run check-unposted-workouts --json
+./wgs check-unposted-workouts --week-of 2026-11-16 --cell-range B3:E3 --json
+```
+
+The default checks the current local Monday–Sunday week against `B2:E2` on the first sheet tab. For an older week, use `--week-of` with the corresponding sheet row. You can include a tab name in the range, for example `"'Client Sheet 2026'!B2:E2"`.
+
+The checker matches each dated Notion page to a sheet cell by its workout prescription. It flags a potential candidate when each matched movement has extra text that looks like notes and the cell has no comment thread matching the workout. Pages with missing notes or uncertain cell matches appear in `needsReview`. The check reads native cell comment threads and their replies. It uses the existing read-only Google OAuth scopes, and the signed-in account needs permission to view comments on the sheet.
+
+For a daily Codex task, use the entries in `candidates` to send Joseph the Notion dates, links, and suggested cells. Each includes `notionPageTitle`, `notionUrl`, and `cell`. An empty `candidates` array means there is no confirmation request for that run. Candidates can recur until a matching comment appears. A failed check exits nonzero.
+
+Keep the scheduled run read-only. Wait for Joseph to confirm that the notes are complete and identify which workout to post with its target cell and highlight color. Use `wgs-post-workout-comments` in the follow-up conversation to verify the notes and cell before posting.
+
 ### Post Workout
 Post workout notes from a Notion page back to Google Sheets as cell comments:
 ```bash

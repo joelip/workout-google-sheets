@@ -91,6 +91,17 @@ program
   }));
 
 program
+  .command('check-unposted-workouts')
+  .description('Find potentially completed Notion workouts awaiting Google Sheets comments')
+  .option('--week-of <date>', 'Calendar week containing this date (default: current local week)')
+  .option('--cell-range <range>', 'Workout row in Google Sheets (default: B2:E2)')
+  .option('--json', 'Output machine-readable JSON for automation')
+  .action(withCommandErrorHandling(async (options) => {
+    const { runCheckUnpostedWorkouts } = await import('./commands/check-unposted-workouts.js');
+    await runCheckUnpostedWorkouts(options);
+  }));
+
+program
   .command('create-day')
   .description('Create a daily workout entry in Notion from one or more Google Sheets cells')
   .option('--sheet-owner <email>', 'Google Sheets owner email')
