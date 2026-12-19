@@ -14,6 +14,7 @@ import type { ReferenceResolutionPlan } from '../workout-reference-resolver';
 import { WorkoutHistoryStore } from '../workout-history';
 
 interface ResolveReferencesOptions {
+  previousResults?: string;
   date?: string;
   state?: string;
   json?: boolean;
@@ -30,6 +31,11 @@ export async function runResolveReferences(options: ResolveReferencesOptions): P
     ? formatWorkoutDatePageTitleFromDate(new Date())
     : options.date;
   const workoutDate = formatWorkoutISODate(dateInput);
+  if (options.previousResults) {
+    const { runPreviousResults } = await import('./previous-results');
+    await runPreviousResults({ ...options, date: workoutDate });
+    return;
+  }
   const store = new WorkoutHistoryStore(options.state, { readOnly: !options.apply });
 
   try {

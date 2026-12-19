@@ -144,6 +144,19 @@ export class NotionWorkoutPageClient {
     });
   }
 
+  async insertPreviousResult(pageId: string, after: string, text: string): Promise<string> {
+    const response = await this.notion.blocks.children.append({
+      block_id: pageId,
+      after,
+      children: [{ object: 'block', type: 'bulleted_list_item', bulleted_list_item: {
+        rich_text: [{ type: 'text', text: { content: text } }],
+      } }],
+    });
+    const block = response.results[0];
+    if (!block?.id) throw new Error('Insertion returned no block ID; inspect Notion before retrying');
+    return block.id;
+  }
+
   private async listChildren(blockId: string): Promise<BlockObjectResponse[]> {
     const children: BlockObjectResponse[] = [];
     let hasMore = true;

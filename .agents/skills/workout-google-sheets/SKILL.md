@@ -1,6 +1,6 @@
 ---
 name: workout-google-sheets
-description: "Monitor the Joe Lipper workout Google spreadsheet, Notion pages, and Gmail workflow: detect new weekly plans, require explicit emailed approval before creating a Notion week, create daily pages, resolve supported references to earlier workouts through a local history index, and answer clear inbound workout questions without duplicate replies. Use for recurring workout-sheet checks, earlier-workout reference requests, workout-inbox monitoring, new-week confirmations, create-day requests, and factual workout-plan or workout-result inquiries involving the workout-google-sheets repository."
+description: "Look up workout history, demo links, weights, reps, RPE and sprint results. Fill previous results and percentage-based loads in dated Notion workouts, sections or pictured movements. Monitor Google Sheets and Gmail, handle workout questions, create daily pages and require explicit emailed approval before creating a Notion week."
 ---
 
 # Workout Google Sheets
@@ -9,7 +9,7 @@ Use the repository CLI as the source of truth. Keep monitoring read-only until a
 
 ## Fixed setup
 
-- Repository: locate the checkout named `workout-google-sheets`; on Joe's machine prefer `/Users/joelipper/Development/workout-google-sheets` because its ignored local files are configured.
+- Use this skill's checkout (three directories above the skill folder). On a new device follow the repository setup and [D1 instructions](../../../docs/d1-workout-history.md#new-computer). Use the existing shared database. Keep credentials and local state outside Git.
 - Spreadsheet: owner `kyle.habdo@trainingthinktank.com`, Drive title `Joe Lipper`, first tab `Client Sheet 2026`.
 - Sheet link: `https://docs.google.com/spreadsheets/d/1JD6sMMDHWDia8pKUHIgQu0Ca7oSqT3TrmO32AMqWXeQ/edit`.
 - Watch range: `'Client Sheet 2026'!B2:E2`; validation range: `'Client Sheet 2026'!B3:E3`.
@@ -80,17 +80,32 @@ If the request also explicitly asks to fill references to earlier workouts, crea
 
 ### Default scope and presentation of previous results
 
-When asked to add previous results to a workout, cover movements involving weight/resistance or pace, not just cardio. Omit rep-only plyometrics unless explicitly requested.
+Resolve “today” in the user's local timezone. Use the requested date, section, movement names or screenshot to identify the live Notion page and exact blocks. Follow-ups inherit the active workout and scope unless changed. For a whole workout cover loaded and banded movements in any section, cardio and sprints. Skip unweighted warm-ups and rep-only plyometrics unless requested. Preserve current logs, coaching notes, links and embeds.
+
+- Search backward from the workout for the most recent performance. Honor a requested week or retest window, including the preceding week's actual box squat results. Skip unused plans, skipped movements, copied `Previous:` bullets and targets without results. Verify what was performed from nearby notes, including substitutions.
+- Search aliases, abbreviations, typos and alternate word order. Check stance, equipment, grip, tempo and unilateral versus bilateral work. Prefer an exact match. Clearly name any useful related variation in both the bullet and summary. Leave unmatched movements blank and report them. Never transfer a load or max between different exercises.
+- Preserve set-by-set loads, split sets, reps by side, per-hand versus total weight, band color and setup, and actual effort by set or side. Keep pain ratings separate from RPE. For sprints preserve modality, interval count, duration, pace or peak output with units and recorded rest. Keep planned volume distinct when completed reps are unknown.
 
 - Include only previous weight/resistance or pace, recorded effort (such as RPE), volume (sets, reps, duration, or distance), and date performed. Use verified results for the matching movement; retain differences in volume so the prior performance is not mistaken for today's prescription.
+- Always include the actual recorded RPE or numeric effort when available, preserving ranges and differences between sets. Distinguish actual effort from the prescribed RPE target; never present a target as a completed result. If actual effort was not recorded, omit it from the `Previous:` bullet.
 - Omit narrative notes (technique, pain, fatigue, movement quality, and other commentary) unless explicitly requested. Do not translate narrative comments into an invented effort rating. Omit unrecorded fields rather than adding explanatory filler.
 - Put each previous-result entry in a separate Notion bulleted-list block on a new line immediately below its movement. Never append it inline or as unbulleted text inside the movement's paragraph. Apply this format to narrative notes too when explicitly requested.
 - Start the bullet with `Previous:` and do not wrap the entry in parentheses. Update an existing previous-result bullet when present to avoid duplicates.
 - Example: `Previous: 105/115/125/125 lb; 4 × 8 reps on 8/28/2026.` Include effort when recorded, for example `RPE 8/10`.
 
-These defaults govern historical annotations; explicit pace-target calculations may remain in the current workout instruction. Check that the reviewed update supports the requested scope and bullet formatting before applying it; do not silently substitute the cardio-only inline resolver for a broader previous-results update.
+These defaults govern historical annotations. Put calculated pace and percentage-based load targets in the current workout instruction. Check the scope and bullet formatting in the preview before applying it.
 
-Use the repository commands rather than direct Notion API scripts. Before historical lookups, hydrate and reconcile the local mirror with D1:
+### Percentage-based load targets
+
+When filling previous results, also annotate each prescribed load percentage with its calculated weight if the rep max for that exact movement and variation is recorded. Use the RM named in the prescription, including a 10RM when specified. A reference on one line can apply to the other sets of the same prescription. Prefer the reference written in the workout, then use the latest verified matching RM from history when the prescription identifies the RM type. Leave ambiguous percentages alone and report the missing reference.
+
+Multiply the RM load by each percentage, including both endpoints of ranges. Keep the original percentages and units and put the calculated load beside each percentage. Use the exact loads when they are whole pounds, or round to a practical increment when the available equipment is known. Keep the `Previous:` bullet reserved for actual prior performance. For example, with a 140 lb 10RM, annotate `80% ≈ 112 lb` and `95–100% ≈ 133–140 lb`.
+
+Apply this to all set lines, including ranges and earlier lines sharing a final RM reference. Skip effort percentages, conditioning intensity and occlusion. Preserve the original reference and avoid repeating existing annotations.
+
+### History and read-only questions
+
+Use the repository CLI. For configured devices reconcile the local mirror with D1 before lookups:
 
 ```bash
 ./wgs history cloud sync --json
@@ -105,9 +120,22 @@ When refreshing from Notion, refresh the local index and then reconcile with D1 
 
 D1 shares cached workout content across computers; cloud reconciliation does not fetch fresh content from Notion. Keep `workflow.json` local. Stop on D1 conflicts and inspect them before continuing.
 
-The sync lists dated pages once, keeps a newest-first rolling window of 48 workouts (12 weeks at four sessions per week), and fetches content only for new or changed pages. A second unchanged sync should fetch zero pages. Increase `--limit` only when the user explicitly needs a source beyond the 12-week retesting bound. Do not overload `workflow.json` with workout content; the SQLite history index is the content cache, while `workflow.json` remains the idempotency state for email and creation operations.
+If cloud access is unavailable, use fresh Notion history and disclose the limitation. The shared window covers 48 workouts, roughly 12 weeks. For older searches use a separate local SQLite file with `./wgs history sync --state <path> --limit 96 --json`. Increase the cumulative limit by 48 for each additional 12 weeks or about three months. Reuse the same file and pass `--state <path>` to preview and apply. Keep expanded searches local since normal sync prunes the window. When asked to keep paging, continue until a verified result or history exhaustion. Report the dates searched if unresolved.
 
-Preview reference resolution from the cache:
+For questions, answer without editing. Read cached `workout_pages.content_json` in date order, including nested notes, rich-text links and video blocks. Give the requested weight, volume, recorded effort, date and direct Notion page link. Mention missing RPE when asked about effort. For demo requests verify the linked movement and return the original URL. For the last N sessions, verify completion and distinguish duplicate dated pages. Calculate elapsed calendar days by subtracting the earliest date from the latest.
+
+### Reviewed Notion edits
+
+For new bullets prepare a temporary JSON array outside Git. Each entry has `movement` (exact target block text), `text` (the complete bullet), `sourceDate` (ISO date) and `evidence` (exact source strings including the movement and logged results). Supply `sourceId` with the cached Notion page ID when multiple pages share a source date. Verify the target separately if its date is ambiguous.
+
+```bash
+./wgs resolve-references --date today --previous-results <file> --json
+./wgs resolve-references --date today --previous-results <file> --apply --plan-hash <reviewed-hash> --json
+```
+
+Review the preview before applying. Check each source, date, target, weight, volume and effort. The command inserts new bullets only. For an existing bullet or inline percentage target, use a targeted Notion connector edit after checking the exact live text against the reviewed change. Skip correct entries. Re-fetch after each batch, verify placement and formatting, and refresh history before planning further changes. Return the workout link and flag missing matches or variations.
+
+For explicit seven-minute pace references only, preview the inline pace resolver:
 
 ```bash
 ./wgs resolve-references --date today --json
@@ -151,7 +179,7 @@ When a later run receives `claimed: false`, never send again. If its phase is `r
 
 - Never run `create-week` without explicit approval in the matching notification thread.
 - Never run `create-day` without a clear email request for one supported day.
-- Never apply earlier-workout reference changes without a reviewed preview and matching plan hash.
+- Review each change before writing. CLI apply requires the matching preview hash.
 - Never answer an inquiry outside the strict workout scope or provide medical, safety, nutrition, or personal coaching judgment.
 - Never reply to the same inbound Gmail message more than once; claim first and reconcile interrupted sends by marker.
 - Never use `--dry-run` as an idempotency check: it writes a repository output file and does not prove a remote page is absent.

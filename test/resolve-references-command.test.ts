@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +17,40 @@ afterEach(() => {
 });
 
 describe('resolve-references command', () => {
+  test('previews today’s bullets using the selected source on a duplicate date', async () => {
+    const state = seedHistory();
+    const store = new WorkoutHistoryStore(state);
+    store.upsertPage({
+      page: nestedPage('other', '8/16/2026'),
+      workoutDate: '2026-08-16',
+      rawBlocks: [],
+      syncedAt: 'sync',
+    });
+    store.close();
+    const previousResults = join(tempDirectory!, 'results.json');
+    const entry = {
+      movement: '2 Minute Bike Erg @ 7 minute pace',
+      text: 'Previous: 2:03/1000m on 8/16/2026.',
+      sourceDate: '2026-08-16',
+      sourceId: 'source',
+      evidence: ['7min pace: 2:03'],
+    };
+    const options = { date: 'today', state, previousResults };
+    const log = spyOn(console, 'log').mockImplementation(() => {});
+    setSystemTime(new Date(2026, 7, 28, 12));
+    try {
+      await Bun.write(previousResults, JSON.stringify([entry]));
+      await runResolveReferences(options);
+      const preview = JSON.parse(log.mock.calls[0]![0]);
+      expect(preview.plan.edits[0]).toMatchObject({ sourceId: 'source', anchorId: 'target-base' });
+      await Bun.write(previousResults, JSON.stringify([{ ...entry, sourceDate: '2026-08-15' }]));
+      await expect(runResolveReferences(options)).rejects.toThrow('preceding source');
+    } finally {
+      setSystemTime();
+      log.mockRestore();
+    }
+  });
+
   test('produces a machine-readable dry run using only the local history index', async () => {
     const statePath = seedHistory();
     const output: string[] = [];

@@ -257,6 +257,7 @@ program
   .command('resolve-references')
   .description('Preview or apply high-confidence values referenced from earlier workouts')
   .requiredOption('--date <date>', 'Target workout date (YYYY-MM-DD, M/D/YYYY, or today)')
+  .option('--previous-results <path>', 'JSON file of reviewed previous-result bullets and source evidence')
   .option('--state <path>', 'History SQLite path')
   .option('--json', 'Output machine-readable JSON')
   .option('--apply', 'Apply the reviewed preview to Notion')
