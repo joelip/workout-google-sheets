@@ -93,7 +93,7 @@ program
 program
   .command('check-unposted-workouts')
   .description('Find potentially completed Notion workouts awaiting Google Sheets comments')
-  .option('--week-of <date>', 'Calendar week containing this date (default: current local week)')
+  .option('--week-of <date>', 'Limit Notion pages to this calendar week instead of the latest four workouts')
   .option('--cell-range <range>', 'Workout row in Google Sheets (default: B2:E2)')
   .option('--json', 'Output machine-readable JSON for automation')
   .action(withCommandErrorHandling(async (options) => {

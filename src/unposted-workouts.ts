@@ -20,7 +20,18 @@ const LETTERED_MOVEMENT = /^[a-z]\d*\.\s/i;
 const SECTION = /^(?:upper body|lower body|warm[ -]?up|cool[ -]?down|run|sprint|run\/walk progression|(?:mixed )?conditioning|(?:deep tier )?plyo(?: progression)?)(?:$|:)/i;
 const SESSION_LABEL = /^(?:[a-z] week|week [a-z]|day \d+)$/i;
 
-export function assessUnpostedWorkouts(cells: WorkoutSheetCell[], pages: WorkoutPage[]): {
+export function selectWorkoutPages<T extends { workoutDate: string; id: string }>(
+  refs: T[], slots: number, week?: { startDate: string; endDate: string }
+): T[] {
+  const ordered = refs.filter(page => !week || (
+    page.workoutDate >= week.startDate && page.workoutDate <= week.endDate
+  )).sort((a, b) => a.workoutDate.localeCompare(b.workoutDate) || a.id.localeCompare(b.id));
+  return week ? ordered : ordered.slice(-slots);
+}
+
+export function assessUnpostedWorkouts(
+  cells: WorkoutSheetCell[], pages: WorkoutPage[], options: { matchedOnly?: boolean } = {}
+): {
   candidates: Candidate[];
   needsReview: Review[];
 } {
@@ -57,7 +68,9 @@ export function assessUnpostedWorkouts(cells: WorkoutSheetCell[], pages: Workout
     const [match] = matchingPlans;
     const matchingCells = matchingPlans.map(({ plan }) => plan.cell);
     if (!match) {
-      needsReview.push({ ...page, cells: [], reason: 'No matching workout in the sheet range' });
+      if (!options.matchedOnly) {
+        needsReview.push({ ...page, cells: [], reason: 'No matching workout in the sheet range' });
+      }
       continue;
     }
     if (matchingPlans.length > 1 || matches.some(other =>

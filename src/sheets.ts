@@ -149,10 +149,10 @@ export class GoogleSheetsClient {
     spreadsheetId: string,
     range: string,
     row: number
-  ): Promise<{ sheetId: number; sheetTitle: string; cells: WorkoutSheetCell[] }> {
+  ): Promise<{ sheetId: number; sheetTitle: string; workoutWeek: string; cells: WorkoutSheetCell[] }> {
     const params = {
       spreadsheetId,
-      ranges: [range],
+      ranges: [range.replace(/B(?=\d+:E\d+$)/i, 'A')],
       commentsViewMode: INCLUDE_COMMENTS,
       fields: 'commentsViewMode,comments(anchorId,headPost(content),replies(content)),'
         + 'sheets(properties(sheetId,title),commentAnchors,data(startRow,startColumn,rowData(values(formattedValue))))',
@@ -197,7 +197,8 @@ export class GoogleSheetsClient {
       };
     });
 
-    return { sheetId, sheetTitle, cells };
+    const workoutWeek = values[0]?.formattedValue?.trim() ?? '';
+    return { sheetId, sheetTitle, workoutWeek, cells };
   }
 
   async getSheetMetadata(spreadsheetId: string): Promise<sheets_v4.Schema$Spreadsheet> {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { WorkoutSheetCell } from '../src/sheets';
-import { assessUnpostedWorkouts } from '../src/unposted-workouts';
+import { assessUnpostedWorkouts, selectWorkoutPages } from '../src/unposted-workouts';
 
 const squat = 'A. Box squat: 3 sets of 6';
 const row = 'B. Ring row: 3 sets of 12';
@@ -24,6 +24,22 @@ function page(day: number, text: string) {
 function cell(reference: string, plan: string, commentThreads: string[][] = []): WorkoutSheetCell {
   return { cell: reference, plan, commentThreads };
 }
+
+test('uses the latest four workouts across Monday unless a calendar week is requested', () => {
+  const refs = [30, 24, 22, 27, 29].map(day => ({ id: String(day), workoutDate: `2026-11-${day}` }));
+  expect(selectWorkoutPages(refs, 4).map(p => p.id)).toEqual(['24', '27', '29', '30']);
+  expect(selectWorkoutPages(refs, 4, {
+    startDate: '2026-11-23', endDate: '2026-11-29',
+  }).map(p => p.id)).toEqual(['24', '27', '29']);
+});
+
+test('sheet mode excludes unrelated pages but keeps matched drafts for review', () => {
+  const cells = [cell('B2', squatPlan)];
+  const pages = [page(24, runNotes), page(30, squatPlan)];
+  const result = assessUnpostedWorkouts(cells, pages, { matchedOnly: true });
+  expect(result.needsReview.map(p => p.cells)).toEqual([['B2']]);
+  expect(assessUnpostedWorkouts(cells, pages).needsReview).toHaveLength(2);
+});
 
 describe('assessUnpostedWorkouts', () => {
   test('matches by workout across a skipped sheet day and ignores unrelated comments', () => {

@@ -2,7 +2,6 @@ import { GoogleSheetsAuth } from '../auth';
 import { fail } from '../command-runtime';
 import { listCompletedWorkoutPageRefs } from '../completed-workout-document';
 import {
-  formatWorkoutDatePageTitleFromDate,
   loadWorkoutPagesConfig,
   NotionWorkoutPageClient,
 } from '../notion-workout-pages';
@@ -10,7 +9,7 @@ import { WorkoutParser } from '../parser';
 import { renderBlocksToText } from '../post-workout-rendering';
 import { GoogleSheetsClient } from '../sheets';
 import type { WorkoutSheetCell } from '../sheets';
-import { assessUnpostedWorkouts } from '../unposted-workouts';
+import { assessUnpostedWorkouts, selectWorkoutPages } from '../unposted-workouts';
 import { resolveWorkoutDateRangeOptions } from '../workout-date-ranges';
 
 interface CheckUnpostedWorkoutsOptions {
@@ -26,8 +25,7 @@ export async function runCheckUnpostedWorkouts(options: CheckUnpostedWorkoutsOpt
     fail('--cell-range must cover columns B through E on one row, such as B2:E2 or B3:E3.');
   }
 
-  const today = formatWorkoutDatePageTitleFromDate(new Date());
-  const week = resolveWorkoutDateRangeOptions({ weekOf: options.weekOf ?? today });
+  const week = options.weekOf === undefined ? undefined : resolveWorkoutDateRangeOptions({ weekOf: options.weekOf });
   const config = await loadWorkoutPagesConfig();
   const { sheetOwner, sheetTitle } = config.defaults ?? {};
   if (!sheetOwner || !sheetTitle) {
@@ -46,9 +44,7 @@ export async function runCheckUnpostedWorkouts(options: CheckUnpostedWorkoutsOpt
     listCompletedWorkoutPageRefs({ config, notionClient: notion }),
   ]);
   const cells = await Promise.all(sheet.cells.map(resolvePlan));
-  const pages = await Promise.all(pageRefs
-    .filter(page => page.workoutDate >= week.startDate && page.workoutDate <= week.endDate)
-    .sort((a, b) => a.workoutDate.localeCompare(b.workoutDate) || a.id.localeCompare(b.id))
+  const pages = await Promise.all(selectWorkoutPages(pageRefs, cells.length, week)
     .map(async page => {
       const blocks = await notion.extractPageContent(page.id);
       const text = await renderBlocksToText(blocks.filter(block => block.type !== 'image'), {
@@ -62,10 +58,12 @@ export async function runCheckUnpostedWorkouts(options: CheckUnpostedWorkoutsOpt
       };
     }));
 
-  const assessment = assessUnpostedWorkouts(cells, pages);
+  const assessment = assessUnpostedWorkouts(cells, pages, { matchedOnly: !week });
   const result = {
-    weekStart: week.startDate,
-    weekEnd: week.endDate,
+    weekStart: week?.startDate,
+    weekEnd: week?.endDate,
+    workoutWeek: sheet.workoutWeek,
+    checkedDates: pages.map(page => page.date),
     sheetTitle: sheet.sheetTitle,
     sheetUrl: `https://docs.google.com/spreadsheets/d/${file.id}/edit#gid=${sheet.sheetId}`,
     range,
@@ -77,7 +75,8 @@ export async function runCheckUnpostedWorkouts(options: CheckUnpostedWorkoutsOpt
     return;
   }
 
-  console.log(`${week.startDate} to ${week.endDate} · ${sheet.sheetTitle} · ${range}`);
+  const scope = week ? `${week.startDate} to ${week.endDate}` : `Latest ${pages.length} workouts`;
+  console.log([sheet.sheetTitle, sheet.workoutWeek, range, scope].filter(Boolean).join(' · '));
   if (!assessment.candidates.length) {
     console.log('No workouts appear ready to post.');
   }

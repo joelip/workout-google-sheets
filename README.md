@@ -125,7 +125,7 @@ bun run check-unposted-workouts --json
 ./wgs check-unposted-workouts --week-of 2026-11-16 --cell-range B3:E3 --json
 ```
 
-The default checks the current local Monday–Sunday week against `B2:E2` on the first sheet tab. For an older week, use `--week-of` with the corresponding sheet row. You can include a tab name in the range, for example `"'Client Sheet 2026'!B2:E2"`.
+The workout week is the top plan row (`B2:E2` on the first tab, labeled in A2). By default the checker compares the latest four dated Notion workouts with that row regardless of calendar boundaries. Unmatched pages are ignored because they may belong to the preceding row. JSON includes `workoutWeek` and `checkedDates`. For a historical calendar week, use `--week-of` with the corresponding sheet row; this also reports unmatched pages and includes `weekStart` and `weekEnd`. You can qualify the range with a tab name, for example `"'Client Sheet 2026'!B2:E2"`.
 
 The checker matches each dated Notion page to a sheet cell by its workout prescription. It flags a potential candidate when each matched movement has extra text that looks like notes and the cell has no comment thread matching the workout. Pages with missing notes or uncertain cell matches appear in `needsReview`. The check reads native cell comment threads and their replies. It uses the existing read-only Google OAuth scopes, and the signed-in account needs permission to view comments on the sheet.
 
