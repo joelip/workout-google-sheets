@@ -34,6 +34,38 @@ describe('WorkoutParser cleanup', () => {
     ]);
   });
 
+  test.each([
+    'Run:',
+    'Warm-up:',
+    'Neck Exercises:',
+    'Neck/Upper Body Rehab:',
+    'Upper Body Accessory:',
+    'Upper Body - accessory (IF time allows):',
+  ])('treats %s as a top-level heading and keeps the preceding video with its movement', (heading) => {
+    const session = WorkoutParser.parseSingleCell([
+      'Lower Body:',
+      'D. Copenhagen Plank',
+      'https://www.youtube.com/shorts/6_Pg5ECNdOo',
+      heading,
+      'A1. Tricep Extension',
+    ].join('\n'));
+
+    expect(session.sections.map(({ type, header, youtubeLinks }) => [type, header, youtubeLinks.length])).toEqual([
+      ['upper_lower', 'Lower Body:', 0],
+      ['section', 'D. Copenhagen Plank', 1],
+      ['upper_lower', heading, 0],
+      ['section', 'A1. Tricep Extension', 0],
+    ]);
+  });
+
+  test('keeps a bare Run line inside its movement', () => {
+    const session = WorkoutParser.parseSingleCell('A. 3 Sets:\nRun\nRow');
+
+    expect(session.sections).toEqual([
+      { type: 'section', header: 'A. 3 Sets:', content: ['Run', 'Row'], youtubeLinks: [] },
+    ]);
+  });
+
   test('drops plus-only marker lines during parse', () => {
     const session = WorkoutParser.parseSingleCell([
       'Lower Body:',
