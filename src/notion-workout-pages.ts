@@ -128,6 +128,41 @@ export class NotionWorkoutPageClient {
     return pages;
   }
 
+  /**
+   * Reads one workout page's metadata without paginating the whole parent page.
+   * Returns null when the page is gone, trashed, or no longer directly under the parent,
+   * the same cases in which listNestedPages would not include it.
+   */
+  async getNestedPage(pageId: string): Promise<NestedWorkoutPage | null> {
+    let block;
+    try {
+      block = await this.scheduleRead(() => this.notion.blocks.retrieve({ block_id: pageId }));
+    } catch (error) {
+      if (APIResponseError.isAPIResponseError(error) && error.code === APIErrorCode.ObjectNotFound) {
+        return null;
+      }
+      throw error;
+    }
+
+    if (
+      !isFullBlock(block)
+      || block.type !== 'child_page'
+      || block.in_trash
+      || block.archived
+      || block.parent.type !== 'page_id'
+      || compactId(block.parent.page_id) !== compactId(this.parentPageId)
+    ) {
+      return null;
+    }
+
+    return {
+      id: block.id,
+      title: block.child_page.title,
+      createdTime: block.created_time,
+      lastEditedTime: block.last_edited_time,
+    };
+  }
+
   async extractPageContent(pageId: string): Promise<BlockWithDepth[]> {
     return this.extractDescendants(pageId, 0);
   }
@@ -304,6 +339,10 @@ function readRetryAfterMilliseconds(headers: unknown): number {
   const rawValue = get.call(headers, 'retry-after');
   const seconds = typeof rawValue === 'string' ? Number(rawValue) : Number.NaN;
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1_000 : 0;
+}
+
+function compactId(id: string): string {
+  return id.replace(/-/g, '').toLowerCase();
 }
 
 function sleep(milliseconds: number): Promise<void> {
