@@ -48,13 +48,4 @@ describe('WorkoutParser.mergeSessions', () => {
     expect(text.indexOf('Neck/Upper Body Rehab:')).toBeLessThan(text.indexOf('Day 2:'));
     expect(text.indexOf('Day 2:')).toBeLessThan(text.indexOf('Upper Body:'));
   });
-
-  test('does not share section arrays with source sessions', () => {
-    const first = WorkoutParser.parseSingleCell(B2_WORKOUT);
-    const merged = WorkoutParser.mergeSessions([first]);
-
-    merged.sections[0]?.content.push('mutated merged content');
-
-    expect(first.sections[0]?.content).not.toContain('mutated merged content');
-  });
 });

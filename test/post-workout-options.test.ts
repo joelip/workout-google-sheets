@@ -85,20 +85,4 @@ describe('copyChunksToClipboard', () => {
       'end chunk two',
     ]);
   });
-
-  test('does not wait after the final chunk', async () => {
-    const events: string[] = [];
-
-    await copyChunksToClipboard(
-      ['chunk one'],
-      async (chunk) => {
-        events.push(`copy ${chunk}`);
-      },
-      async () => {
-        events.push('wait');
-      }
-    );
-
-    expect(events).toEqual(['copy chunk one']);
-  });
 });

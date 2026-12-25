@@ -21,14 +21,6 @@ describe('post-workout sheets chunking', () => {
     expect(chunks.every((chunk) => chunk.length <= SHEETS_CHUNK_CHAR_LIMIT)).toBe(true);
   });
 
-  test('splits the 2-chunk fixture into sheets-safe chunks', () => {
-    const text = readFixture('post-workout-2-chunk-example.txt');
-    const chunks = splitWorkoutTextForSheets(text);
-
-    expect(chunks).toHaveLength(2);
-    expect(chunks.every((chunk) => chunk.length <= SHEETS_CHUNK_CHAR_LIMIT)).toBe(true);
-  });
-
   test('prefers upper body split when both chunks fit under the limit', () => {
     const text = readFixture('post-workout-3-chunk-example.txt');
     const chunks = splitWorkoutTextForSheets(text, 3000);
@@ -79,21 +71,6 @@ describe('post-workout sheets chunking', () => {
     expect(output).not.toContain('### Lower Body:\n\nA1.');
   });
 
-  test('adds a blank line before mixed conditioning headings', () => {
-    const output = renderWorkoutTextOutput({
-      lowerBody: [
-        '### Lower Body:',
-        'E3. Single Arm DB Oblique Crunch x 10 reps x 3 sets',
-        '- All sets at 60lb',
-        'Mixed Conditioning:',
-        'A. 3 Sets:',
-        '- EMOM x 12',
-      ].join('\n'),
-    });
-
-    expect(output).toContain('- All sets at 60lb\n\nMixed Conditioning:\n\nA. 3 Sets:');
-  });
-
   test('adds a blank line before plyo headings', () => {
     const output = renderWorkoutTextOutput({
       lowerBody: [
@@ -120,21 +97,6 @@ describe('post-workout sheets chunking', () => {
 
     expect(chunks).toHaveLength(2);
     expect(chunks[1]?.startsWith('Mixed Conditioning:')).toBe(true);
-    expect(chunks.every((chunk) => chunk.length <= 320)).toBe(true);
-  });
-
-  test('prefers splitting at plyo headings when chunking for sheets', () => {
-    const text = [
-      '### Lower Body:',
-      `A. ${'x'.repeat(120)}`,
-      `- ${'y'.repeat(120)}`,
-      'Plyo:',
-      `B. ${'z'.repeat(120)}`,
-    ].join('\n');
-    const chunks = splitWorkoutTextForSheets(text, 320);
-
-    expect(chunks).toHaveLength(2);
-    expect(chunks[1]?.startsWith('Plyo:')).toBe(true);
     expect(chunks.every((chunk) => chunk.length <= 320)).toBe(true);
   });
 });

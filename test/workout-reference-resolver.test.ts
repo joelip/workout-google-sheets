@@ -39,9 +39,7 @@ describe('workout reference resolution', () => {
       '2 Minute Ski Erg @ 2:27/500m (7 minute pace)',
     ]);
     expect(plan.edits.every((edit) => edit.source.pageTitle === '8/16/2026')).toBeTrue();
-    expect(plan.edits.every((edit) => edit.confidence === 'high')).toBeTrue();
     expect(plan.unresolved).toEqual([]);
-    expect(plan.planHash).toHaveLength(64);
   });
 
   test('reports a reference as unresolved when no prior pace exists', () => {

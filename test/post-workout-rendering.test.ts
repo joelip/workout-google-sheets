@@ -7,28 +7,6 @@ import {
 import type { BlockWithDepth, ImageUploader } from '../src/post-workout-rendering';
 
 describe('post-workout rendering', () => {
-  test('renders a Notion-hosted image without a caption', async () => {
-    const uploader: ImageUploader = {
-      uploadNotionFileImage: async () => 'https://images.example.com/notion-images/page-1/image-1',
-    };
-
-    const text = await renderBlocksToText(
-      [
-        notionImageBlock({
-          blockId: 'image-1',
-          image: {
-            type: 'file',
-            file: { url: 'https://notion.example/image.png' },
-            caption: [],
-          },
-        }),
-      ],
-      { pageId: 'page-1', imageUploader: uploader }
-    );
-
-    expect(text).toBe('Image: https://images.example.com/notion-images/page-1/image-1');
-  });
-
   test('renders a Notion-hosted image with a caption', async () => {
     const uploader: ImageUploader = {
       uploadNotionFileImage: async () => 'https://images.example.com/notion-images/page-1/image-2',

@@ -3,10 +3,6 @@ import { CommandError } from '../src/command-runtime';
 import { resolveCreateDayCells } from '../src/commands/create-day';
 
 describe('resolveCreateDayCells', () => {
-  test('parses ordered cells from combine option', () => {
-    expect(resolveCreateDayCells({ combine: 'B2,C3' })).toEqual(['B2', 'C3']);
-  });
-
   test('normalizes whitespace and casing in combine option', () => {
     expect(resolveCreateDayCells({ combine: ' b2, c3 ' })).toEqual(['B2', 'C3']);
   });

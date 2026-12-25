@@ -34,6 +34,7 @@ describe('WorkoutParser cleanup', () => {
     ]);
   });
 
+  // Good test: guards a section heading published as a bullet (Dec 2026).
   test.each([
     'Run:',
     'Warm-up:',

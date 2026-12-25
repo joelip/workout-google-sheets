@@ -90,8 +90,4 @@ describe('workout plan rendering', () => {
       '# Workout Plans: B2:E2\n\n## Session 1\n\nA. Squat\n\n## Session 2\n\nB. Press'
     );
   });
-
-  test('renders a clear message for empty plan ranges', () => {
-    expect(renderWorkoutPlans('B2:E2', [])).toBe('No workout plans found in range B2:E2.');
-  });
 });

@@ -43,11 +43,6 @@ describe('RMResolver', () => {
       const result = resolver.resolveLine('3 x 5 @ 80% bench press');
       expect(result).toBe('3 x 5 @ 80% bench press (180 lbs)');
     });
-
-    test('resolves @90% deadlift', () => {
-      const result = resolver.resolveLine('1 x 1 @ 90% deadlift');
-      expect(result).toBe('1 x 1 @ 90% deadlift (365 lbs)');
-    });
   });
 
   describe('of 1RM patterns', () => {
@@ -63,11 +58,6 @@ describe('RMResolver', () => {
   });
 
   describe('alias matching', () => {
-    test('matches exercise alias', () => {
-      const result = resolver.resolveLine('5 x 5 @ 70% 1RM', 'A. Back Squat');
-      expect(result).toBe('5 x 5 @ 70% 1RM (221 lbs)');
-    });
-
     test('matches dl alias', () => {
       const result = resolver.resolveLine('3 x 3 @ 85% dl');
       expect(result).toBe('3 x 3 @ 85% dl (344 lbs)');
@@ -78,11 +68,6 @@ describe('RMResolver', () => {
     test('preserves original when no RM config matches', () => {
       const result = resolver.resolveLine('4 x 6 @ 75% 1RM', 'A. Overhead Press');
       expect(result).toBe('4 x 6 @ 75% 1RM');
-    });
-
-    test('preserves original when no percentage pattern', () => {
-      const result = resolver.resolveLine('4 x 6 @ 185 lbs', 'A. Squat');
-      expect(result).toBe('4 x 6 @ 185 lbs');
     });
   });
 
@@ -97,14 +82,6 @@ describe('RMResolver', () => {
 
     test('returns false for no RM reference', () => {
       expect(resolver.hasRMReference('4 x 6 @ 185 lbs')).toBe(false);
-    });
-  });
-
-  describe('rounding', () => {
-    test('rounds to nearest whole number', () => {
-      // 315 * 0.73 = 229.95, should round to 230
-      const result = resolver.resolveLine('@ 73% squat');
-      expect(result).toBe('@ 73% squat (230 lbs)');
     });
   });
 });

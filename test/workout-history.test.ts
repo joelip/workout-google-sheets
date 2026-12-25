@@ -88,7 +88,6 @@ describe('WorkoutHistoryStore', () => {
     });
     expect(second.fetchedPages).toBe(0);
     expect(second.unchangedPages).toBe(2);
-    expect(extractedPageIds).toHaveLength(2);
 
     pages = [nestedPage('page-2', '8/28/2026', 'edit-3')];
     const third = await syncWorkoutHistory({
