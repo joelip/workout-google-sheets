@@ -15,7 +15,7 @@ import {
   NotionWorkoutPageClient,
 } from '../notion-workout-pages';
 import { OAuth2Client } from 'google-auth-library';
-import { google, sheets_v4 } from 'googleapis';
+import { sheets as createSheets, type sheets_v4 } from 'googleapis/build/src/apis/sheets/index.js';
 import { spawn } from 'child_process';
 
 interface PostWorkoutOptions {
@@ -110,7 +110,7 @@ class ExtendedGoogleSheetsClient extends GoogleSheetsClient {
 
   constructor(auth: OAuth2Client) {
     super(auth);
-    this.rawSheets = google.sheets({ version: 'v4', auth });
+    this.rawSheets = createSheets({ version: 'v4', auth });
   }
 
   async addCommentToCell(spreadsheetId: string, cellReference: string, comment: string): Promise<void> {
