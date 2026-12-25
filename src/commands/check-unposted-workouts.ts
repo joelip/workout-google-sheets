@@ -16,6 +16,7 @@ interface CheckUnpostedWorkoutsOptions {
   weekOf?: string;
   cellRange?: string;
   json?: boolean;
+  refresh?: boolean;
 }
 
 export async function runCheckUnpostedWorkouts(options: CheckUnpostedWorkoutsOptions): Promise<void> {
@@ -41,7 +42,7 @@ export async function runCheckUnpostedWorkouts(options: CheckUnpostedWorkoutsOpt
 
   const [sheet, pageRefs] = await Promise.all([
     sheets.getWorkoutRowWithComments(file.id, range, row),
-    listCompletedWorkoutPageRefs({ config, notionClient: notion }),
+    listCompletedWorkoutPageRefs({ config, notionClient: notion, refresh: options.refresh }),
   ]);
   const cells = await Promise.all(sheet.cells.map(resolvePlan));
   const pages = await Promise.all(selectWorkoutPages(pageRefs, cells.length, week)

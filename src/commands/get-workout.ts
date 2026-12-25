@@ -7,11 +7,14 @@ import {
 import { renderBlocksToText } from '../post-workout-rendering';
 import { R2ImageUploader } from '../r2';
 
-export async function runGetWorkout(dateInput: string): Promise<void> {
+export async function runGetWorkout(
+  dateInput: string,
+  options: { refresh?: boolean } = {}
+): Promise<void> {
   const pageTitle = formatWorkoutDatePageTitle(dateInput);
   const config = await loadWorkoutPagesConfig();
   const notionClient = new NotionWorkoutPageClient(config);
-  const pageId = await notionClient.findNestedPage(pageTitle);
+  const pageId = await notionClient.findRecentNestedPage(pageTitle, { refresh: options.refresh });
 
   if (!pageId) {
     fail(`Notion page "${pageTitle}" not found in parent page`);

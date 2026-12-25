@@ -1,4 +1,3 @@
-import { google } from 'googleapis';
 import { OAuth2Client } from 'google-auth-library';
 import fs from 'fs/promises';
 import path from 'path';
@@ -36,7 +35,7 @@ export class GoogleSheetsAuth {
       );
     }
 
-    this.oAuth2Client = new google.auth.OAuth2(client_id, client_secret, redirect_uris[0]);
+    this.oAuth2Client = new OAuth2Client(client_id, client_secret, redirect_uris[0]);
 
     try {
       const token = await this.loadToken();

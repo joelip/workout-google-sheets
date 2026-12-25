@@ -1,4 +1,5 @@
-import { drive_v3, google, sheets_v4 } from 'googleapis';
+import { drive as createDrive, type drive_v3 } from 'googleapis/build/src/apis/drive/index.js';
+import { sheets as createSheets, type sheets_v4 } from 'googleapis/build/src/apis/sheets/index.js';
 import { OAuth2Client } from 'google-auth-library';
 
 export interface SheetInfo {
@@ -91,8 +92,8 @@ export class GoogleSheetsClient {
   private drive: drive_v3.Drive;
 
   constructor(auth: OAuth2Client) {
-    this.sheets = google.sheets({ version: 'v4', auth });
-    this.drive = google.drive({ version: 'v3', auth });
+    this.sheets = createSheets({ version: 'v4', auth });
+    this.drive = createDrive({ version: 'v3', auth });
   }
 
   async findSheetByOwnerAndTitle(ownerEmail: string, title: string): Promise<SheetInfo | null> {
