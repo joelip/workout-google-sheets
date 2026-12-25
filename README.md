@@ -111,6 +111,11 @@ List only the dates of the latest completed workouts, newest first:
 
 This command lists the nested Notion pages once and does not fetch or render their workout content. It prints one date per line for easy use in scripts.
 
+These commands and `check-unposted-workouts` save the older part of the Notion page list for up to a day and read only the newest part live. Workout content is always read live. If you renamed, deleted or inserted an older workout page, add `--refresh` to read the full list again:
+```bash
+./wgs get-workouts --month 2025-03 --refresh
+```
+
 Get original workout plans from a Google Sheets range:
 ```bash
 ./wgs get-workouts plans --cell-range B2:E2

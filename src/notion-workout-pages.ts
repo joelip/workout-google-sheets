@@ -98,7 +98,13 @@ export class NotionWorkoutPageClient {
   }
 
   /** Like findNestedPage, for reads. Checks the full live list before reporting a page missing. */
-  async findRecentNestedPage(pageTitle: string): Promise<string | null> {
+  async findRecentNestedPage(
+    pageTitle: string,
+    options: { refresh?: boolean } = {}
+  ): Promise<string | null> {
+    if (options.refresh) {
+      return this.findNestedPage(pageTitle);
+    }
     const pages = await this.listRecentNestedPages();
     const page = pages.find((nestedPage) => nestedPage.title === pageTitle);
     return page?.id ?? this.findNestedPage(pageTitle);
@@ -121,10 +127,10 @@ export class NotionWorkoutPageClient {
 
   /**
    * Lists every page, but reads only the newest ones from Notion when the older ones were listed
-   * in the last day. Use listNestedPages when old titles, edit times or deletions must be current.
+   * in the last day, unless refresh is set. Use listNestedPages when old titles, edit times or deletions must be current.
    */
-  async listRecentNestedPages(): Promise<NestedWorkoutPage[]> {
-    const older = this.olderPages.load(this.parentPageId);
+  async listRecentNestedPages(options: { refresh?: boolean } = {}): Promise<NestedWorkoutPage[]> {
+    const older = options.refresh ? null : this.olderPages.load(this.parentPageId);
     if (older) {
       try {
         const { pages } = await this.walkNestedPages(older.resumeCursor);

@@ -108,11 +108,12 @@ export async function listCompletedWorkoutPageRefs(
     configPath?: string;
     config?: WorkoutPagesConfig;
     notionClient?: Pick<NotionWorkoutPageClient, 'listRecentNestedPages'>;
+    refresh?: boolean;
   } = {}
 ): Promise<CompletedWorkoutPageRef[]> {
   const config = await getConfig(options);
   const notionClient = options.notionClient ?? new NotionWorkoutPageClient(config);
-  const nestedPages = await notionClient.listRecentNestedPages();
+  const nestedPages = await notionClient.listRecentNestedPages({ refresh: options.refresh });
 
   return nestedPages.flatMap((page) => {
     if (!parseWorkoutDateInput(page.title)) {

@@ -10,6 +10,7 @@ import {
 
 interface GetWorkoutDatesOptions {
   limit?: string;
+  refresh?: boolean;
 }
 
 export async function runGetWorkoutDates(options: GetWorkoutDatesOptions): Promise<void> {
@@ -19,6 +20,7 @@ export async function runGetWorkoutDates(options: GetWorkoutDatesOptions): Promi
   const pageRefs = await listCompletedWorkoutPageRefs({
     config,
     notionClient,
+    refresh: options.refresh,
   });
 
   const latestPageRefs = selectLatestWorkoutPageRefs(pageRefs, limit);

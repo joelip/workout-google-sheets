@@ -83,6 +83,20 @@ describe('listRecentNestedPages', () => {
     expect(await client().findRecentNestedPage('renamed')).toBe('renamed');
   });
 
+  test('refresh reads the full list and replaces the saved one', async () => {
+    await client().listRecentNestedPages();
+    blocks[0] = 'renamed';
+    requests = [];
+    const refreshed = await client().listRecentNestedPages({ refresh: true });
+    expect(requests[0]).toBeNull();
+    expect(refreshed[0]!.id).toBe('renamed');
+
+    requests = [];
+    const next = await client().listRecentNestedPages();
+    expect(requests).toEqual(['page-3', 'page-6']);
+    expect(next[0]!.id).toBe('renamed');
+  });
+
   test('never uses the saved list for full listings', async () => {
     await client().listNestedPages();
     requests = [];

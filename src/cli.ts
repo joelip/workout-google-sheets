@@ -10,6 +10,7 @@ interface GetWorkoutCliOptions {
   day?: string;
   sessionCell?: string;
   combine?: string;
+  refresh?: boolean;
 }
 
 interface GetWorkoutsCliOptions {
@@ -20,6 +21,7 @@ interface GetWorkoutsCliOptions {
   sheetOwner?: string;
   sheetTitle?: string;
   cellRange?: string;
+  refresh?: boolean;
 }
 
 function hasGetWorkoutPlanOptions(options: GetWorkoutCliOptions): boolean {
@@ -96,6 +98,7 @@ program
   .option('--week-of <date>', 'Limit Notion pages to this calendar week instead of the latest four workouts')
   .option('--cell-range <range>', 'Workout row in Google Sheets (default: B2:E2)')
   .option('--json', 'Output machine-readable JSON for automation')
+  .option('--refresh', 'Read the full page list from Notion instead of reusing the older part from the last day')
   .action(withCommandErrorHandling(async (options) => {
     const { runCheckUnpostedWorkouts } = await import('./commands/check-unposted-workouts.js');
     await runCheckUnpostedWorkouts(options);
@@ -126,6 +129,7 @@ program
   .option('--day <day>', 'Workout day number (1-4 maps to B2-E2)')
   .option('--session-cell <cell>', 'Single cell reference (e.g., B2)')
   .option('--combine <cells>', 'Comma-separated cells to combine in order (e.g., B2,C3)')
+  .option('--refresh', 'Read the full page list from Notion instead of reusing the older part from the last day')
   .action(withCommandErrorHandling(async (
     target: string | undefined,
     date: string | undefined,
@@ -134,6 +138,10 @@ program
     if (target === 'plan') {
       if (date) {
         fail('get-workout plan does not accept a date argument. Use --day, --session-cell, or --combine.');
+      }
+
+      if (options.refresh) {
+        fail('--refresh applies only to workout results.');
       }
 
       const { runGetWorkoutPlan } = await import('./commands/get-workout-plan.js');
@@ -151,7 +159,7 @@ program
       }
 
       const { runGetWorkout } = await import('./commands/get-workout.js');
-      await runGetWorkout(date);
+      await runGetWorkout(date, options);
       return;
     }
 
@@ -168,7 +176,7 @@ program
     }
 
     const { runGetWorkout } = await import('./commands/get-workout.js');
-    await runGetWorkout(target);
+    await runGetWorkout(target, options);
   }));
 
 program
@@ -182,11 +190,16 @@ program
   .option('--sheet-owner <email>', 'Google Sheets owner email')
   .option('--sheet-title <title>', 'Google Sheets document title')
   .option('--cell-range <range>', 'Cell range to extract (e.g., B2:E5)')
+  .option('--refresh', 'Read the full page list from Notion instead of reusing the older part from the last day')
   .action(withCommandErrorHandling(async (
     target: string | undefined,
     options: GetWorkoutsCliOptions
   ) => {
     if (target === 'plans') {
+      if (options.refresh) {
+        fail('--refresh applies only to workout results.');
+      }
+
       const { runGetWorkoutPlans } = await import('./commands/get-workout-plan.js');
       await runGetWorkoutPlans(options);
       return;
@@ -208,7 +221,8 @@ program
   .command('get-workout-dates')
   .description('List the dates of the latest completed Notion workouts')
   .option('--limit <count>', 'Number of recent workout dates to list')
-  .action(withCommandErrorHandling(async (options: { limit?: string }) => {
+  .option('--refresh', 'Read the full page list from Notion instead of reusing the older part from the last day')
+  .action(withCommandErrorHandling(async (options: { limit?: string; refresh?: boolean }) => {
     const { runGetWorkoutDates } = await import('./commands/get-workout-dates.js');
     await runGetWorkoutDates(options);
   }));
