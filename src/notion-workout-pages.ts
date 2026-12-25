@@ -9,6 +9,8 @@ import type { BlockObjectResponse } from '@notionhq/client';
 import type { R2Config } from './r2';
 import type { BlockWithDepth } from './post-workout-rendering';
 import { fail } from './command-runtime';
+import { FileOlderPagesCache } from './notion-page-list-cache';
+import type { OlderPagesCache } from './notion-page-list-cache';
 
 export interface WorkoutPagesConfig {
   notion: {
@@ -79,7 +81,10 @@ export class NotionWorkoutPageClient {
   private nextReadRequestAt = 0;
   private readQueue: Promise<void> = Promise.resolve();
 
-  constructor(config: WorkoutPagesConfig) {
+  constructor(
+    config: WorkoutPagesConfig,
+    private readonly olderPages: OlderPagesCache = new FileOlderPagesCache()
+  ) {
     this.notion = new Client({
       auth: config.notion.token,
     });
@@ -92,12 +97,63 @@ export class NotionWorkoutPageClient {
     return page?.id ?? null;
   }
 
+  /** Like findNestedPage, for reads. Checks the full live list before reporting a page missing. */
+  async findRecentNestedPage(pageTitle: string): Promise<string | null> {
+    const pages = await this.listRecentNestedPages();
+    const page = pages.find((nestedPage) => nestedPage.title === pageTitle);
+    return page?.id ?? this.findNestedPage(pageTitle);
+  }
+
   async listNestedPages(): Promise<NestedWorkoutPage[]> {
+    const { chunks, pages } = await this.walkNestedPages();
+    // Keep the last two requests' worth of blocks live. New workouts are added at the end.
+    const live = chunks.at(-2);
+    if (live?.cursor) {
+      this.olderPages.save({
+        parentPageId: this.parentPageId,
+        savedAt: Date.now(),
+        resumeCursor: live.cursor,
+        pages: pages.slice(0, live.firstPage),
+      });
+    }
+    return pages;
+  }
+
+  /**
+   * Lists every page, but reads only the newest ones from Notion when the older ones were listed
+   * in the last day. Use listNestedPages when old titles, edit times or deletions must be current.
+   */
+  async listRecentNestedPages(): Promise<NestedWorkoutPage[]> {
+    const older = this.olderPages.load(this.parentPageId);
+    if (older) {
+      try {
+        const { pages } = await this.walkNestedPages(older.resumeCursor);
+        const live = new Set(pages.map((page) => page.id));
+        return [...older.pages.filter((page) => !live.has(page.id)), ...pages];
+      } catch (error) {
+        // The block the list resumes from may have been deleted.
+        if (
+          !APIResponseError.isAPIResponseError(error)
+          || (error.code !== APIErrorCode.ValidationError && error.code !== APIErrorCode.ObjectNotFound)
+        ) {
+          throw error;
+        }
+      }
+    }
+    return this.listNestedPages();
+  }
+
+  private async walkNestedPages(startCursor?: string): Promise<{
+    chunks: { cursor: string | undefined; firstPage: number }[];
+    pages: NestedWorkoutPage[];
+  }> {
+    const chunks: { cursor: string | undefined; firstPage: number }[] = [];
     const pages: NestedWorkoutPage[] = [];
     let hasMore = true;
-    let nextCursor: string | undefined;
+    let nextCursor = startCursor;
 
     while (hasMore) {
+      chunks.push({ cursor: nextCursor, firstPage: pages.length });
       const response = await this.scheduleRead(() =>
         this.notion.blocks.children.list({
           block_id: this.parentPageId,
@@ -125,7 +181,7 @@ export class NotionWorkoutPageClient {
       nextCursor = response.next_cursor || undefined;
     }
 
-    return pages;
+    return { chunks, pages };
   }
 
   async extractPageContent(pageId: string): Promise<BlockWithDepth[]> {

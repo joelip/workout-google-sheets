@@ -11,7 +11,7 @@ export async function runGetWorkout(dateInput: string): Promise<void> {
   const pageTitle = formatWorkoutDatePageTitle(dateInput);
   const config = await loadWorkoutPagesConfig();
   const notionClient = new NotionWorkoutPageClient(config);
-  const pageId = await notionClient.findNestedPage(pageTitle);
+  const pageId = await notionClient.findRecentNestedPage(pageTitle);
 
   if (!pageId) {
     fail(`Notion page "${pageTitle}" not found in parent page`);
