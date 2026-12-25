@@ -80,14 +80,11 @@ async function applyReferenceResolutionPlan(params: {
 }): Promise<number> {
   const config = await loadWorkoutPagesConfig();
   const notionClient = new NotionWorkoutPageClient(config);
-  const matchingPages = (await notionClient.listNestedPages())
-    .filter((page) => page.id === params.plan.target.pageId);
-
-  if (matchingPages.length !== 1) {
-    fail('Target Notion workout page is missing or duplicated; run history sync and review manually.');
+  const livePage = await notionClient.getNestedPage(params.plan.target.pageId);
+  if (!livePage) {
+    fail('Target Notion workout page is missing; run history sync and review manually.');
   }
 
-  const livePage = matchingPages[0]!;
   const liveBlocks = await notionClient.extractPageContent(livePage.id);
   preflightReferenceApplication({
     plan: params.plan,
@@ -107,10 +104,10 @@ async function applyReferenceResolutionPlan(params: {
     );
   }
 
+  // Read the edit time before the content so a concurrent edit is refetched by the next sync.
+  const refreshedPage = await notionClient.getNestedPage(livePage.id);
   const verifiedBlocks = await notionClient.extractPageContent(livePage.id);
   verifyReferenceApplication(params.plan, verifiedBlocks);
-  const refreshedPage = (await notionClient.listNestedPages())
-    .find((page) => page.id === livePage.id);
   if (!refreshedPage) {
     throw new Error('Updated Notion page could not be found during cache refresh; manual review required');
   }
