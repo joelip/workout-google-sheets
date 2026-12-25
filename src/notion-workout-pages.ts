@@ -10,6 +10,10 @@ import type { R2Config } from './r2';
 import type { BlockWithDepth } from './post-workout-rendering';
 import { fail } from './command-runtime';
 
+// Notion allows an average of three requests per second. Spacing request starts, rather than
+// pausing after each response, keeps reads under that limit without adding to their latency.
+const READ_START_INTERVAL_MS = 350;
+
 export interface WorkoutPagesConfig {
   notion: {
     token: string;
@@ -77,7 +81,6 @@ export class NotionWorkoutPageClient {
   private notion: Client;
   private parentPageId: string;
   private nextReadRequestAt = 0;
-  private readQueue: Promise<void> = Promise.resolve();
 
   constructor(config: WorkoutPagesConfig) {
     this.notion = new Client({
@@ -204,20 +207,23 @@ export class NotionWorkoutPageClient {
   }
 
   private scheduleRead<T>(operation: () => Promise<T>): Promise<T> {
-    const scheduled = this.readQueue.then(async () => {
-      const delayMs = Math.max(0, this.nextReadRequestAt - Date.now());
-      if (delayMs > 0) {
-        await sleep(delayMs);
-      }
-
-      try {
-        return await withNotionReadRetry(operation);
-      } finally {
-        this.nextReadRequestAt = Date.now() + 350;
-      }
+    return withNotionReadRetry(async () => {
+      await this.waitForReadSlot();
+      return operation();
+    }, {
+      // Hold back every read, not just the rejected one, until Notion accepts requests again.
+      sleep: async (milliseconds) => {
+        this.nextReadRequestAt = Math.max(this.nextReadRequestAt, Date.now() + milliseconds);
+      },
     });
-    this.readQueue = scheduled.then(() => undefined, () => undefined);
-    return scheduled;
+  }
+
+  private async waitForReadSlot(): Promise<void> {
+    // Recheck after sleeping because another read may have taken the slot or been rate limited.
+    while (this.nextReadRequestAt > Date.now()) {
+      await sleep(this.nextReadRequestAt - Date.now());
+    }
+    this.nextReadRequestAt = Date.now() + READ_START_INTERVAL_MS;
   }
 }
 
