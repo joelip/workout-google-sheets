@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { renderWorkoutPlans } from '../src/commands/get-workout-plan';
 import {
   executeWorkflowState,
   loadState,
@@ -53,6 +54,15 @@ describe('workflow state CLI', () => {
     await run(['complete-week', '--state', statePath, '--hash', hash]);
     expect(loadState(statePath).week?.phase).toBe('created');
     expect(statSync(statePath).mode & 0o777).toBe(0o600);
+  });
+
+  test('does not take an empty sheet range for a new week', async () => {
+    const statePath = makeStatePath();
+    const result = await run(
+      ['observe-week', '--state', statePath, '--sheet-id', 'sheet', '--range', 'B2:E2'],
+      renderWorkoutPlans('B2:E2', [])
+    );
+    expect(result).toEqual({ status: 'empty' });
   });
 
   test('keeps day and inquiry claims idempotent', async () => {

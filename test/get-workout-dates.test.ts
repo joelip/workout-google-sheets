@@ -7,7 +7,8 @@ import {
 import type { CompletedWorkoutPageRef } from '../src/completed-workout-document';
 
 describe('resolveWorkoutDateLimit', () => {
-  test('rejects missing and invalid limits', () => {
+  test('requires a positive integer', () => {
+    expect(resolveWorkoutDateLimit('4')).toBe(4);
     expect(() => resolveWorkoutDateLimit(undefined)).toThrow(CommandError);
     expect(() => resolveWorkoutDateLimit('0')).toThrow(CommandError);
     expect(() => resolveWorkoutDateLimit('-1')).toThrow(CommandError);
