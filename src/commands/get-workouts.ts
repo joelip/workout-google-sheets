@@ -17,6 +17,7 @@ interface GetWorkoutsOptions {
   end?: string;
   weekOf?: string;
   month?: string;
+  refresh?: boolean;
 }
 
 export async function runGetWorkouts(options: GetWorkoutsOptions): Promise<void> {
@@ -26,6 +27,7 @@ export async function runGetWorkouts(options: GetWorkoutsOptions): Promise<void>
   const pageRefs = await listCompletedWorkoutPageRefs({
     config,
     notionClient,
+    refresh: options.refresh,
   });
   const matchingPageRefs = selectWorkoutPageRefsForDateRange(pageRefs, dateRange);
 

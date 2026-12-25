@@ -43,7 +43,7 @@ describe('completed workout documents', () => {
     const refs = await listCompletedWorkoutPageRefs({
       config,
       notionClient: {
-        listNestedPages: async () => [
+        listRecentNestedPages: async () => [
           nestedPage({ id: 'page-1', title: '1/27/2026' }),
           nestedPage({ id: 'page-2', title: 'Notes' }),
           nestedPage({ id: 'page-3', title: '2026-02-01' }),
