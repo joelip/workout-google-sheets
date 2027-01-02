@@ -75,7 +75,7 @@ export async function runPreviousResults(options: { date?: string; previousResul
     }
     if (options.planHash !== planHash) throw new Error('Plan hash mismatch; review a fresh preview');
     const client = new NotionWorkoutPageClient(await loadWorkoutPagesConfig());
-    const page = (await client.listNestedPages()).find((page) => page.id === target.id);
+    const page = await client.getNestedPage(target.id);
     const before = await client.extractPageContent(target.id);
     if (page?.lastEditedTime !== target.lastEditedTime || createWorkoutContentHash(before) !== target.contentHash) {
       throw new Error('Target changed after preview; refresh and review again');
@@ -86,9 +86,10 @@ export async function runPreviousResults(options: { date?: string; previousResul
         const id = await client.insertPreviousResult(target.id, edit.anchorId, edit.text);
         additions.push({ id, anchorId: edit.anchorId, text: edit.text });
       }
+      // Read the edit time before the content so a concurrent edit is refetched by the next sync.
+      const refreshed = await client.getNestedPage(target.id);
       const after = await client.extractPageContent(target.id);
       verifyPreviousResults(before, after, additions);
-      const refreshed = (await client.listNestedPages()).find((page) => page.id === target.id);
       if (!refreshed) throw new Error('Updated page missing');
       store.upsertPage({ page: refreshed, workoutDate: date, rawBlocks: after, syncedAt: new Date().toISOString() });
       console.log(JSON.stringify({ mode: 'apply', verifiedBullets: additions.length, planHash }, null, 2));
